@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner"
+        type: choice
+        options: [macos-26-intel, macos-26]
+        default: macos-26-intel
 
 # Yangi commit kelsa, eski yig'ish bekor qilinadi.
 concurrency:
@@ -13,14 +19,9 @@ concurrency:
 jobs:
   build:
     # iOS 26 (Liquid Glass) ko'rinishi uchun Xcode 26 kerak — macOS 26 runner'larida bor.
-    # Apple Silicon (arm64) navbati ba'zan to'lib qoladi, shuning uchun Intel ham parallel
-    # ishga tushadi: qaysi biri runner olsa, o'sha IPA beradi.
-    name: build (${{ matrix.runner }})
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.runner }}
+    # Apple Silicon (macos-26) navbati tez-tez to'lib qoladi va job runner ololmay qoladi,
+    # shuning uchun odatiy runner — Intel. Qo'lda ishga tushirishda macos-26 ni tanlash mumkin.
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -56,7 +57,9 @@ jobs:
               tail -60 build.log
               exit 1
             }
-          grep -c "warning:" build.log || true
+          echo "::group::Ogohlantirishlar (takrorlanmasdan)"
+          grep "warning:" build.log | sed 's#^.*/Hoco-y40/##' | sort -u | head -150 || true
+          echo "::endgroup::"
           tail -3 build.log
 
       - name: IPA yasash
@@ -68,10 +71,27 @@ jobs:
           zip -qry Soatim.ipa Payload
           ls -lh Soatim.ipa
 
+      - name: IPA tarkibini tekshirish
+        run: |
+          APP=Payload/Soatim.app
+          W="$APP/PlugIns/SoatimWidget.appex"
+          echo "== Ilova papkasi =="; ls -la "$APP"
+          echo "== Ilova Info.plist =="; plutil -p "$APP/Info.plist"
+          echo "== Kengaytmalar =="; ls "$APP/PlugIns" || echo "PlugIns YO'Q"
+          if [ -d "$W" ]; then echo "== Widget Info.plist =="; plutil -p "$W/Info.plist"; fi
+          echo "== Arxitektura =="; lipo -info "$APP/Soatim"; [ -d "$W" ] && lipo -info "$W/SoatimWidget"
+          echo "== Bog'langan kutubxonalar =="; otool -L "$APP/Soatim"
+          echo "== FitCloudKit klasslari soni =="; strings "$APP/Soatim" | grep -c "FitCloud" || true
+          echo "== Hajm =="; du -sh "$APP" "$APP/Soatim"
+          # Muhim qismlar bo'lmasa, yig'ish xato bilan tugaydi
+          test -d "$W"
+          test -d "$APP/FitCloudKit.bundle"
+          test -f "$APP/Assets.car"
+
       - name: IPA faylini saqlash
         uses: actions/upload-artifact@v4
         with:
-          name: Soatim-ipa-${{ matrix.runner }}
+          name: Soatim-ipa
           path: Soatim.ipa
           retention-days: 30
 
@@ -79,6 +99,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log-${{ matrix.runner }}
+          name: build-log
           path: build.log
           retention-days: 7

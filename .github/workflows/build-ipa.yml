@@ -5,11 +5,26 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Yangi commit kelsa, eski yig'ish bekor qilinadi.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    # iOS 26 (Liquid Glass) ko'rinishi uchun Xcode 26 kerak — macos-26 runner'da bor.
-    runs-on: macos-26
+    # iOS 26 (Liquid Glass) ko'rinishi uchun Xcode 26 kerak — macOS 26 runner'larida bor.
+    # Apple Silicon (arm64) navbati ba'zan to'lib qoladi, shuning uchun Intel ham parallel
+    # ishga tushadi: qaysi biri runner olsa, o'sha IPA beradi.
+    name: build (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
 
     steps:
       - name: Kodni olish
@@ -56,7 +71,7 @@ jobs:
       - name: IPA faylini saqlash
         uses: actions/upload-artifact@v4
         with:
-          name: Soatim-ipa
+          name: Soatim-ipa-${{ matrix.runner }}
           path: Soatim.ipa
           retention-days: 30
 
@@ -64,6 +79,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
+          name: build-log-${{ matrix.runner }}
           path: build.log
           retention-days: 7

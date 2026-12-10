@@ -1,0 +1,17 @@
+# Yig'ish natijalari
+build/
+DerivedData/
+Payload/
+*.ipa
+build.log
+
+# XcodeGen yaratadigan fayllar
+Soatim.xcodeproj/
+Config/*.plist
+
+# CI'da yuklanadigan SDK
+Vendor/
+.sdk-tmp/
+
+.DS_Store
+xcuserdata/

@@ -1,0 +1,100 @@
+# XcodeGen loyiha tavsifi: `xcodegen generate` buyrug'i Soatim.xcodeproj ni yaratadi.
+name: Soatim
+
+options:
+  bundleIdPrefix: uz.soatim
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  Soatim:
+    type: application
+    platform: iOS
+    sources:
+      - path: Soatim
+      - path: Shared
+      - path: Vendor/FitCloudKit/FitCloudKit.bundle
+        buildPhase: resources
+    dependencies:
+      - framework: Vendor/FitCloudKit/FitCloudKit.xcframework
+        embed: false
+      - target: SoatimWidget
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreLocation.framework
+      - sdk: UserNotifications.framework
+      - sdk: AudioToolbox.framework
+      - sdk: ActivityKit.framework
+    info:
+      path: Config/Soatim-Info.plist
+      properties:
+        CFBundleDisplayName: Soatim
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - bluetooth-central
+        NSBluetoothAlwaysUsageDescription: "Soatim Hoco Y40 soatingizga Bluetooth orqali ulanadi va ma'lumotlarni sinxronlaydi."
+        NSLocationWhenInUseUsageDescription: "Ob-havo ma'lumotini soatga yuborish uchun taxminiy joylashuvingiz kerak."
+        NSCameraUsageDescription: "Soatdan masofadan suratga olish uchun kamera kerak."
+        NSPhotoLibraryAddUsageDescription: "Soat orqali olingan suratlarni galereyaga saqlash uchun."
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.soatim.app
+        SWIFT_OBJC_BRIDGING_HEADER: Soatim/Bridge/Soatim-Bridging-Header.h
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CLANG_ENABLE_MODULES: YES
+
+  SoatimWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SoatimWidget
+      - path: Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    info:
+      path: Config/SoatimWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Soatim
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.soatim.app.widget
+        SKIP_INSTALL: YES
+
+schemes:
+  Soatim:
+    build:
+      targets:
+        Soatim: all
+        SoatimWidget: all
+    run:
+      config: Debug
+    archive:
+      config: Release
